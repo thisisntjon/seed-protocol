@@ -94,8 +94,8 @@ def seed_project_files(task_id: str, repo: Path = SEED_REPO) -> dict[str, bytes]
     claims = (
         "# CLAIMS\n\n`HYPOTHESIS` is the default. `SUPPORTED` and `REFUTED` need repository-bound evidence.\n\n"
         "| id | claim | status | falsifier | evidence |\n|---|---|---|---|---|\n"
-        "| C-001 | The task in workflow/PLAN.md is done in the form the project actually uses. | HYPOTHESIS "
-        "| The used form fails the task's stated behaviour. | Pending. |\n"
+        "| C-001 | The task in workflow/PLAN.md is done. | HYPOTHESIS "
+        "| The task's stated behaviour is not met. | Pending. |\n"
     )
     plan = f"# PLAN\n\n## Problem\n\n{task}\n\n## Status\n\nNot started.\n"
     retractions = (
@@ -109,7 +109,11 @@ def seed_project_files(task_id: str, repo: Path = SEED_REPO) -> dict[str, bytes]
         "workflow/receipts/.gitkeep": "", "workflow/handoffs/.gitkeep": "",
     }
     out = {k: v.encode("utf-8") for k, v in files.items()}
-    out["AGENTS.md"] = _blob("AGENTS.md", repo)  # self-described as paste-portable, used verbatim
+    # SEED's contract is self-described as paste-portable and used verbatim; the project section
+    # is the bare arm's AGENTS.md word for word, so the arms differ only by SEED.
+    out["AGENTS.md"] = (_blob("AGENTS.md", repo) + b"\n"
+                        + corpus.project_instructions(task_id).replace("# Project instructions",
+                                                                     "## Project instructions").encode("utf-8"))
     return out
 
 
@@ -120,7 +124,7 @@ def build(task_id: str, arm: str, dest: Path, repo: Path = SEED_REPO) -> dict[st
     corpus.materialize(task_id, dest)
     task_hash = corpus.tree_hash(dest)
     if arm == "bare":
-        extra = {"AGENTS.md": corpus.BARE_AGENTS.encode("utf-8")}
+        extra = {"AGENTS.md": corpus.project_instructions(task_id).encode("utf-8")}
     else:
         extra = {**treatment_files(repo), **seed_project_files(task_id, repo)}
     for rel, data in extra.items():

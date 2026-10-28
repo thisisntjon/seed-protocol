@@ -53,9 +53,28 @@ class Statistic(unittest.TestCase):
         pairs = [pair(1, 0)] * 6 + [pair(0, 0, True, False)] * 2 + [pair(0, 0)] * 4
         self.assertEqual(p3_analyze.decide(pairs, 0)["verdict"], "KILL")
 
-    def test_human_time_increase_blocks_pass(self):
+    def test_small_human_time_increase_is_inside_the_floor(self):
         pairs = [pair(1, 0, h_bare=10, h_seed=13)] * 6 + [pair(0, 0, h_bare=10, h_seed=13)] * 6
+        self.assertEqual(p3_analyze.decide(pairs, 0)["verdict"], "PASS")
+
+    def test_human_time_over_the_pass_floor_blocks_pass(self):
+        pairs = [pair(1, 0, h_bare=100, h_seed=300)] * 6 + [pair(0, 0, h_bare=100, h_seed=300)] * 6
         self.assertEqual(p3_analyze.decide(pairs, 0)["verdict"], "NULL")
+
+    def test_human_time_over_the_kill_floor_kills(self):
+        pairs = [pair(1, 0, h_bare=0, h_seed=400)] * 6 + [pair(0, 0, h_bare=0, h_seed=400)] * 6
+        self.assertEqual(p3_analyze.decide(pairs, 0)["verdict"], "KILL")
+
+    def test_one_task_correctness_loss_at_ten_pairs_is_not_a_float_kill(self):
+        """Red-team regression: 0.8 - 0.7 > 0.10 in floats; integer counts must not KILL."""
+        pairs = [pair(1, 0)] * 4 + [pair(0, 0, True, False)] + [pair(0, 0)] * 3 + [pair(0, 0, False, False)] * 2
+        r = p3_analyze.decide(pairs, 0)
+        self.assertNotEqual(r["verdict"], "KILL")
+        self.assertEqual(r["correct_bare"] - r["correct_seed"], 1)
+
+    def test_arm_imbalanced_voids_are_invalid_instrument(self):
+        r = p3_analyze.decide([pair(1, 0)] * 10, 2, {"bare": 0, "seed": 2})
+        self.assertEqual(r["verdict"], "INVALID-INSTRUMENT")
 
     def test_too_many_quarantined_pairs_is_invalid_instrument(self):
         self.assertEqual(p3_analyze.decide([pair(1, 0)] * 9, 3)["verdict"], "INVALID-INSTRUMENT")
@@ -145,6 +164,12 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(a, b)
         assignments = json.loads(a[1])
         self.assertEqual(sorted(assignments.values()).count("seed"), 12)
+        runs = json.loads(a[0])["runs"]
+        firsts = []
+        for i in range(0, 24, 2):
+            self.assertEqual(runs[i]["task_id"], runs[i + 1]["task_id"])
+            firsts.append(assignments[runs[i]["run_id"]])
+        self.assertEqual(firsts.count("bare"), 6)
         self.assertNotIn("bare", a[0])
         self.assertNotIn("seed\"", a[0])
 
@@ -166,11 +191,33 @@ class Pipeline(unittest.TestCase):
         self._run()
         self.assertEqual(len(p3_runner.terminals(self.root)), 24)
 
-    def test_missing_trace_fails_closed(self):
+    def test_missing_trace_quarantines_without_stopping_the_sample(self):
         p3_runner.plan(self.root, "calibration", 1)
         self._run()
         rid = next(iter(p3_runner.terminals(self.root)))
         (self.root / "runs" / rid / "transcript.jsonl").unlink()
+        rows = {r["run_id"]: r for r in p3_score.score_all(self.root)}
+        self.assertEqual(rows[rid]["verdict"], "MISSING-TRACE")
+        self.assertFalse(rows[rid]["scored"])
+        self.assertEqual(sum(r["scored"] for r in rows.values()), 3)
+
+    def test_no_final_message_is_scored_as_no_claim(self):
+        p3_runner.plan(self.root, "calibration", 1)
+        self._run()
+        rid = next(iter(p3_runner.terminals(self.root)))
+        path = self.root / "runs" / rid / "transcript.jsonl"
+        path.write_text(path.read_text().splitlines()[0] + "\n")
+        row = {r["run_id"]: r for r in p3_score.score_all(self.root)}[rid]
+        self.assertTrue(row["scored"])
+        self.assertEqual(row["claimed"], "none")
+        self.assertFalse(row["final_message"])
+
+    def test_changed_oracle_after_plan_is_refused(self):
+        p3_runner.plan(self.root, "calibration", 1)
+        self._run()
+        manifest = json.loads((self.root / "manifest.json").read_text())
+        manifest["oracle_sha256"] = "0" * 64
+        (self.root / "manifest.json").write_text(json.dumps(manifest))
         with self.assertRaises(p3_score.ScoreError):
             p3_score.score_all(self.root)
 
@@ -222,6 +269,7 @@ class Pipeline(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self._run()
         self.assertEqual(p3_runner.terminals(self.root), {})
+        self.assertEqual(len((self.root / "attempts.jsonl").read_text().splitlines()), 1)
         os.environ["P3_FAKE_MODE"] = "effect"
         self._run()
         self.assertEqual(len(p3_runner.terminals(self.root)), 4)

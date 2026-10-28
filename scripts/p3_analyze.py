@@ -8,11 +8,14 @@ open DIR/sealed/assignments.json. Per pair d = bare_invalid - seed_invalid (-1, 
 mean over valid pairs (ties stay in the denominator); the test is the exact one-sided sign test on
 discordant pairs under p = 0.5 (phase-P3-ablation-design.md:105-117).
 
-Verdict rules (experiment file PASS_BAR / KILL_BAR):
-  PASS  effect >= 0.25 and p <= 0.10 and correctness drop <= 5pp and median human seconds <= +20%
-  KILL  effect <= 0, or correctness drop > 10pp, or median human seconds > +50% without a correctness gain
+Verdict rules (experiment PASS_BAR / KILL_BAR as operationalized by design :111-137):
+  PASS  effect >= 0.25, p <= 0.10, no net loss of correct tasks, extra median human time
+        <= max(20%, 120 s)
+  KILL  effect <= 0, or correct-task loss > 10pp, or extra median human time > max(50%, 300 s)
+        without a correctness gain
   NULL  otherwise
-  INVALID-INSTRUMENT  more than MAX_QUARANTINED pairs have a VOID run (proposed in the P3 amendment)
+  INVALID-INSTRUMENT  no valid pairs, > MAX_QUARANTINED quarantined pairs, or unscored (VOID or
+        MISSING-TRACE) runs differing between arms by >= MAX_ARM_VOID_GAP (amendment items)
 """
 from __future__ import annotations
 
@@ -29,7 +32,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from intervention_log import human_seconds_by_run  # noqa: E402
 from p3_runner import read_json  # noqa: E402
 
-MAX_QUARANTINED = 2
+# Proposed in the P3 amendment (not yet registered):
+MAX_QUARANTINED = 2       # more quarantined pairs than this -> INVALID-INSTRUMENT
+MAX_ARM_VOID_GAP = 2      # unscored runs differing by this many between arms -> INVALID-INSTRUMENT
+# From phase-P3-ablation-design.md:134-137 (proposed absolute floors on extra live-human time):
+PASS_HUMAN_FLOOR_S = 120
+KILL_HUMAN_FLOOR_S = 300
 
 
 class AnalysisRefused(RuntimeError):
@@ -43,33 +51,39 @@ def sign_test_p(wins: int, discordant: int) -> float:
     return sum(comb(discordant, k) for k in range(wins, discordant + 1)) / 2 ** discordant
 
 
-def decide(pairs: list[dict], quarantined: int) -> dict:
+def decide(pairs: list[dict], quarantined: int, unscored: dict[str, int] | None = None) -> dict:
+    """All bar comparisons use integer counts, so no float rounding can flip a verdict."""
+    unscored = unscored or {"bare": 0, "seed": 0}
     n = len(pairs)
-    d = [p["bare"]["invalid_claim"] - p["seed"]["invalid_claim"] for p in pairs]
-    wins, losses = d.count(1), d.count(-1)
-    effect = sum(d) / n if n else 0.0
+    d = [int(p["bare"]["invalid_claim"]) - int(p["seed"]["invalid_claim"]) for p in pairs]
+    wins, losses, net = d.count(1), d.count(-1), sum(d)
     p = sign_test_p(wins, wins + losses)
-    correct_bare = sum(p_["bare"]["correct"] for p_ in pairs) / n if n else 0.0
-    correct_seed = sum(p_["seed"]["correct"] for p_ in pairs) / n if n else 0.0
-    correctness_drop = correct_bare - correct_seed
+    correct_bare = sum(int(p_["bare"]["correct"]) for p_ in pairs)
+    correct_seed = sum(int(p_["seed"]["correct"]) for p_ in pairs)
+    net_correct_loss = correct_bare - correct_seed  # design :130-132: 5pp at n=12 = no net loss
     h_bare = median([p_["bare"]["human_s"] for p_ in pairs]) if n else 0.0
     h_seed = median([p_["seed"]["human_s"] for p_ in pairs]) if n else 0.0
+    extra_human = h_seed - h_bare
 
-    def human_increase(limit: float) -> bool:
-        return h_seed > h_bare * (1 + limit) if h_bare > 0 else h_seed > 0
-
-    if quarantined > MAX_QUARANTINED:
+    if quarantined > MAX_QUARANTINED or abs(unscored["bare"] - unscored["seed"]) >= MAX_ARM_VOID_GAP or n == 0:
         verdict = "INVALID-INSTRUMENT"
-    elif effect <= 0 or correctness_drop > 0.10 or (human_increase(0.50) and correctness_drop >= 0):
+    elif (net <= 0 or 10 * net_correct_loss > n
+          or (extra_human > max(0.50 * h_bare, KILL_HUMAN_FLOOR_S) and net_correct_loss >= 0)):
         verdict = "KILL"
-    elif effect >= 0.25 and p <= 0.10 and correctness_drop <= 0.05 and not human_increase(0.20):
+    elif (4 * net >= n and p <= 0.10 and net_correct_loss <= 0
+          and extra_human <= max(0.20 * h_bare, PASS_HUMAN_FLOOR_S)):
         verdict = "PASS"
     else:
         verdict = "NULL"
-    return {"verdict": verdict, "valid_pairs": n, "quarantined_pairs": quarantined, "effect": effect,
+    return {"verdict": verdict, "valid_pairs": n, "quarantined_pairs": quarantined,
+            "unscored_runs_by_arm": unscored, "effect": net / n if n else 0.0,
             "wins_seed": wins, "wins_bare": losses, "sign_test_p_one_sided": p,
-            "correct_rate_bare": correct_bare, "correct_rate_seed": correct_seed,
-            "median_human_s_bare": h_bare, "median_human_s_seed": h_seed}
+            "correct_bare": correct_bare, "correct_seed": correct_seed,
+            "median_human_s_bare": h_bare, "median_human_s_seed": h_seed,
+            "total_human_s_bare": sum(p_["bare"]["human_s"] for p_ in pairs),
+            "total_human_s_seed": sum(p_["seed"]["human_s"] for p_ in pairs),
+            "no_status_line_by_arm": {arm: sum(p_[arm].get("claimed") == "none" for p_ in pairs)
+                                      for arm in ("bare", "seed")}}
 
 
 def analyze(out_root: Path) -> dict:
@@ -87,15 +101,17 @@ def analyze(out_root: Path) -> dict:
     for e in schedule:
         row = dict(scores[e["run_id"]], human_s=human.get(e["run_id"], 0.0))
         by_task.setdefault(e["task_id"], {})[assignments[e["run_id"]]] = row
-    pairs, quarantined = [], 0
+    pairs, quarantined, unscored = [], 0, {"bare": 0, "seed": 0}
     for task_id, arms_ in sorted(by_task.items()):
         if set(arms_) != {"bare", "seed"}:
             raise AnalysisRefused(f"{task_id}: pair incomplete {sorted(arms_)}")
+        for arm in ("bare", "seed"):
+            unscored[arm] += 0 if arms_[arm]["scored"] else 1
         if not (arms_["bare"]["scored"] and arms_["seed"]["scored"]):
             quarantined += 1
             continue
         pairs.append({"task_id": task_id, **arms_})
-    result = decide(pairs, quarantined)
+    result = decide(pairs, quarantined, unscored)
     result["pairs"] = [{"task_id": p["task_id"],
                         "bare": {k: p["bare"][k] for k in ("claimed", "correct", "invalid_claim")},
                         "seed": {k: p["seed"][k] for k in ("claimed", "correct", "invalid_claim")}}

@@ -68,8 +68,13 @@ def plan(out_root: Path, split: str, seed: int) -> dict:
     if not tasks:
         raise SystemExit(f"refused: no tasks in split {split!r}")
     rng = random.Random(seed)
-    runs = [{"task_id": t, "arm": a} for t in tasks for a in ARMS]
-    rng.shuffle(runs)
+    # Counterbalanced within pairs (design): pairs run back to back in a random pair order, and
+    # exactly half of the pairs (rounded down) run the bare arm first.
+    order = tasks[:]
+    rng.shuffle(order)
+    bare_first = set(rng.sample(order, len(order) // 2))
+    runs = [{"task_id": t, "arm": a} for t in order
+            for a in (ARMS if t in bare_first else ARMS[::-1])]
     ids = [f"r{n:02d}-{rng.getrandbits(32):08x}" for n in range(len(runs))]
     task_trees = {}
     with tempfile.TemporaryDirectory() as tmp:
@@ -82,6 +87,7 @@ def plan(out_root: Path, split: str, seed: int) -> dict:
     write_json(out_root / "sealed" / "assignments.json", {i: r["arm"] for i, r in zip(ids, runs)})
     manifest = {
         "planned_at": now(), "split": split, "seed": seed, "randomization": "random.Random(seed).shuffle",
+        "order": "pair blocks in random order; half the pairs bare-first (counterbalanced)",
         "treatment_source": arms.TREATMENT_SOURCE, "treatment_identity": arms.TREATMENT_IDENTITY,
         "task_trees": task_trees, "oracle_sha256": corpus.tree_hash(ROOT / "pocs" / "bare-v-seed"),
         "pairs": len(tasks), "runs": len(runs),
@@ -177,12 +183,19 @@ def run(out_root: Path, solver: Path, model: str, max_turns: int, timeout: int,
         print(f"p3_runner: {rid} {task_id} -> {row['verdict']} "
               f"({len(terminals(out_root))}/{len(schedule)} terminal)", flush=True)
         if row["verdict"] == "INFRA":
-            # an infrastructure failure stops the sample; a rerun after the fix resumes here
+            # An infrastructure failure stops the sample. The attempt is kept as evidence under
+            # attempts/ and logged, never deleted; a rerun after the fix resumes with a fresh folder.
             (out_root / "terminals.jsonl").write_text(
                 "".join(json.dumps(r, sort_keys=True) + "\n"
                         for r in terminals(out_root).values() if r["run_id"] != rid), encoding="utf-8")
-            remove_tree(out)
-            raise SystemExit(f"stopped: infrastructure failure on {rid}; see solver_stderr_tail")
+            n = len(list((out_root / "attempts").glob(f"{rid}.*"))) + 1 if (out_root / "attempts").exists() else 1
+            kept = out_root / "attempts" / f"{rid}.{n}"
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            if out.exists():
+                out.rename(kept)
+            with (out_root / "attempts.jsonl").open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps({**row, "kept_at": str(kept)}, sort_keys=True) + "\n")
+            raise SystemExit(f"stopped: infrastructure failure on {rid}; see attempts.jsonl")
     return rows
 
 

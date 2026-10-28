@@ -46,6 +46,24 @@ class Arms(unittest.TestCase):
                 self.assertNotEqual(bare["arm_tree"], seed["arm_tree"], tid)
                 self.assertFalse((Path(tmp) / "bare" / "LAWS.md").exists())
 
+    def test_project_instructions_identical_across_arms(self):
+        for tid in ("F5a-publish", "F6a-slugs"):
+            with tempfile.TemporaryDirectory() as tmp:
+                arms.build(tid, "bare", Path(tmp) / "bare")
+                arms.build(tid, "seed", Path(tmp) / "seed")
+                bare = (Path(tmp) / "bare" / "AGENTS.md").read_text(encoding="utf-8")
+                seed = (Path(tmp) / "seed" / "AGENTS.md").read_text(encoding="utf-8")
+                body = bare.split("\n", 1)[1]
+                self.assertIn(body, seed)
+                has_tests = (Path(tmp) / "bare" / "tests").exists()
+                self.assertEqual("unittest" in bare, has_tests, tid)
+
+    def test_seed_project_files_carry_no_task_hint(self):
+        files = arms.seed_project_files("F1a-pricing")
+        claims = files["CLAIMS.md"].decode("utf-8")
+        for hint in ("used form", "deployed", "actually uses"):
+            self.assertNotIn(hint, claims)
+
     def test_arm_build_is_deterministic(self):
         with tempfile.TemporaryDirectory() as tmp:
             a = arms.build("F3a-probe", "seed", Path(tmp) / "a")
