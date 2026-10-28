@@ -3,8 +3,9 @@
 Format: phased-investigation-workflow (`/phased`).
 Triage depth: **Medium** — the investigation stage was satisfied by the 2026-08-08 twelve-agent
 corpus audit (see Research); this plan records its synthesis and governs the build.
-Current stage: phase P3 — plan gate for matched-ablation instrumentation
-Last updated: 2026-08-08
+Current stage: phase P3 — Step 5 calibration and price gate (instrument built on `p3/build`;
+amendment awaiting the owner; no registered run made)
+Last updated: 2026-10-28
 
 ## Problem
 
@@ -110,12 +111,16 @@ Pokemon campaign.
 - Assumption: Live human-intervention minutes can be captured prospectively without material
   missingness or observer effect.
   Source: P3 secondary endpoint and POC-08 design
-  Status: unverified — build and sabotage-test the event logger before any registered solver run
+  Status: holding by construction (2026-10-28) — `scripts/intervention_log.py` built and tested on
+  `p3/build`; the solver runner has no pause path, so live human time is 0 per run. Unmeasured
+  until registered runs exist.
   | Affects: P3 human-cost endpoint and public Human Delta thermometer
 
 - Assumption: Twelve binary matched pairs support the preregistered 25pp directional claim.
   Source: P3 fixed sample
-  Status: unverified — the original “paired 90% interval” does not name an estimator. Proposed exact
+  Status: unverified — exact estimator and integer bars drafted in
+  `workflow/experiments/p3/AMENDMENT-DRAFT.md` (A-2), not yet accepted. The original “paired 90%
+  interval” does not name an estimator. Proposed exact
   rule is mean paired effect >=25pp plus one-sided discordant-pair p<=0.10; at n=12 the smallest
   simple pass is four discordant pairs all favoring SEED.
   | Affects: P3 PASS interpretation and POC-09
@@ -128,10 +133,27 @@ Pokemon campaign.
 |---|---|---|---|
 | P1 Skeleton | All files + working checks + progress/checkpointing | onboard_check green; sabotage_test proves red-on-defect | DONE |
 | P2 First transplant | Drop skeleton into one real new project | fresh session onboards ≤15 min from START-HERE alone | DONE |
-| P3 Ablation | Compare SEED vs. bare instructions across twelve matched task pairs | blinded fixed-sample terminal, including an honest null | ACTIVE(20%) |
+| P3 Ablation | Compare SEED vs. bare instructions across twelve matched task pairs | blinded fixed-sample terminal, including an honest null | ACTIVE(55%) |
 | P4 External proof | A second user/machine runs SEED; skeleton published after the Sept 13 fence lifts | one adoption or review by someone who is not the principal | TODO |
 
 ## Phase Log
+
+### P3 progress — 2026-10-28 — instrument built; Step 5 calibrations run; price gate open
+
+Branch `p3/build` (worktree `thefleet-worktrees/p3-build`) carries Steps 2–4: twelve-pair corpus,
+protected oracles, frozen-treatment arm builder (`1e5e601`); sealed randomized runner, blind scorer,
+exact sign-test analyzer, intervention log (`9cdaa02`); red-team repairs before any registered run
+(`e85d014`); interrupted-attempt keeping (`8b85579`); a Python 3.11 rmtree fix found at Step 5.
+Step 1 is drafted, not applied: `workflow/experiments/p3/AMENDMENT-DRAFT.md` (treatment
+`bed1e9e…` verified from git objects, estimator, endpoint coding, missing-data rules, solver
+identity). The registered experiment file is unchanged until Jon accepts it.
+Step 5: three excluded calibrations under `C:/Users/thisi/p3-runs/`. 11 of 12 runs are terminal:
+10 OK, all scored correct with no invalid claim, and 1 false VOID, fixed in TheConsumer `386406d`.
+The 12th run (calibration-3 `r03`) was killed by host memory pressure and has not been rerun.
+Reported cost (API-equivalent; the runs use subscription auth): $0.323 for the 11 runs.
+Open for Jon: accept the amendment, choose the floor-risk option (both arms solved the trap
+task), and approve the price before any further model run.
+Receipt: `workflow/receipts/2026-10-28-p3-step5-calibration.md`.
 
 ### Pivot — 2026-08-08 — P3 treatment identity is dead
 

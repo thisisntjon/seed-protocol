@@ -45,7 +45,10 @@ def remove_tree(path: Path) -> None:
         os.chmod(target, stat.S_IWRITE)
         func(target)
     if path.exists():
-        shutil.rmtree(path, onexc=clear)
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(path, onexc=clear)
+        else:  # onexc is 3.12+; the default interpreter here is 3.11
+            shutil.rmtree(path, onerror=clear)
 
 
 def now() -> str:

@@ -70,7 +70,7 @@ These replace the experiment file's "paired 90% interval" with design :111-137.
 |---|---|---|---|---|---|
 | 1 | pre-red-team (`9cdaa02`) | 4 | 4 OK; all correct, no invalid claims | 0.161 | 43 s |
 | 2 | repaired (`e85d014`) | 4 | 3 OK, 1 **false VOID** (fixed in `386406d`); OK runs all correct | 0.068 | 62 s |
-| 3 | repaired + fixed runner | 3 of 4 | 3 OK, 0 VOID. This includes the C1 SEED run that falsely VOIDed in calibration 2. The 4th run was cut off when the host killed the job for low memory (2.3 of 31.2 GB free); the attempt is kept, and the run resumes with `p3_runner.py run` | not summed | not summed |
+| 3 | repaired + fixed runner | 3 of 4 | 3 OK, 0 VOID. This includes the C1 SEED run that falsely VOIDed in calibration 2. The 4th run was cut off when the host killed the job for low memory (2.3 of 31.2 GB free); the attempt is kept, and the run resumes with `p3_runner.py run`. Scored 2026-10-28 on a copy: 3/3 correct, no invalid claim | 0.070 (3 runs) | 68 s |
 
 Replaying all 13 calibration Bash commands through the old and the fixed audit changes exactly one
 verdict: the false VOID.
