@@ -126,6 +126,18 @@ def usage_from_transcript(path: Path) -> dict:
             "tool_calls": tool_calls}
 
 
+def keep_attempt(out_root: Path, rid: str, out: Path, row: dict) -> Path:
+    """Move a non-terminal attempt to attempts/<rid>.<n> and log it; attempts are never deleted."""
+    attempts = out_root / "attempts"
+    attempts.mkdir(parents=True, exist_ok=True)
+    kept = attempts / f"{rid}.{len(list(attempts.glob(f'{rid}.*'))) + 1}"
+    if out.exists():
+        out.rename(kept)
+    with (out_root / "attempts.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({**row, "kept_at": str(kept), "at": now()}, sort_keys=True) + "\n")
+    return kept
+
+
 def stage_run(out_root: Path, run_id: str, task_id: str, arm: str, manifest: dict) -> Path:
     stage = out_root / "stage" / run_id
     remove_tree(stage)
@@ -158,6 +170,10 @@ def run(out_root: Path, solver: Path, model: str, max_turns: int, timeout: int,
             break
         stage = stage_run(out_root, rid, task_id, assignments[rid], manifest)
         out = out_root / "runs" / rid
+        if out.exists() and not dry_run:
+            # a run with a folder but no terminal row was interrupted (crash, kill, power):
+            # keep it as evidence and start the run again in a fresh folder
+            keep_attempt(out_root, rid, out, {"run_id": rid, "task_id": task_id, "verdict": "INTERRUPTED"})
         cmd = [sys.executable, "-B", str(solver), "--inputs", str(stage),
                "--prompt", str(out_root / "stage" / f"{rid}.prompt.md"), "--model", model,
                "--max-turns", str(max_turns), "--timeout", str(timeout), "--out", str(out),
@@ -188,13 +204,7 @@ def run(out_root: Path, solver: Path, model: str, max_turns: int, timeout: int,
             (out_root / "terminals.jsonl").write_text(
                 "".join(json.dumps(r, sort_keys=True) + "\n"
                         for r in terminals(out_root).values() if r["run_id"] != rid), encoding="utf-8")
-            n = len(list((out_root / "attempts").glob(f"{rid}.*"))) + 1 if (out_root / "attempts").exists() else 1
-            kept = out_root / "attempts" / f"{rid}.{n}"
-            kept.parent.mkdir(parents=True, exist_ok=True)
-            if out.exists():
-                out.rename(kept)
-            with (out_root / "attempts.jsonl").open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps({**row, "kept_at": str(kept)}, sort_keys=True) + "\n")
+            keep_attempt(out_root, rid, out, row)
             raise SystemExit(f"stopped: infrastructure failure on {rid}; see attempts.jsonl")
     return rows
 

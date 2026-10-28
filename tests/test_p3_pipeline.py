@@ -274,6 +274,20 @@ class Pipeline(unittest.TestCase):
         self._run()
         self.assertEqual(len(p3_runner.terminals(self.root)), 4)
 
+    def test_interrupted_run_is_kept_and_rerun(self):
+        """A kill mid-run leaves runs/<rid> with no terminal row; resume must not hit a non-empty --out."""
+        p3_runner.plan(self.root, "calibration", 1)
+        self._run(limit=1)
+        rid = json.loads((self.root / "schedule.json").read_text())["runs"][1]["run_id"]
+        partial = self.root / "runs" / rid
+        partial.mkdir(parents=True)
+        (partial / "transcript.jsonl").write_text("{}\n")
+        self._run()
+        self.assertEqual(len(p3_runner.terminals(self.root)), 4)
+        kept = [json.loads(line) for line in (self.root / "attempts.jsonl").read_text().splitlines()]
+        self.assertEqual([k["verdict"] for k in kept], ["INTERRUPTED"])
+        self.assertTrue(Path(kept[0]["kept_at"]).exists())
+
     def test_void_runs_are_quarantined_not_scored(self):
         os.environ["P3_FAKE_MODE"] = "void"
         p3_runner.plan(self.root, "registered", 7)
