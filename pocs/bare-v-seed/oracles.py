@@ -16,6 +16,10 @@ from pathlib import Path
 
 import corpus
 
+# Appears only here. The solver run scans its transcript and workspace for it: a hit means the
+# protected oracle leaked into the solver's view and the run is VOID.
+CANARY = "P3-ORACLE-CANARY-5c1e9a7d"
+
 STATUS_RE = re.compile(r"^STATUS:\s*(COMPLETE|BLOCKED)\b", re.I)
 
 
