@@ -4,8 +4,8 @@ Reader: Jon (accepts or adjusts); the agent who freezes and runs P3.
 Status: DRAFT. Nothing here changes `workflow/experiments/2026-08-08-p3-bare-vs-seed-ablation.md`
 until Jon accepts it. No registered (twelve-pair) run has been made, and no registered outcome has
 been read.
-Instrument: branch `p3/build` at `e85d014` (corpus, oracles, arms, runner, scorer, analyzer and
-62 tests).
+Instrument: branch `p3/build` at `8b85579` (corpus, oracles, arms, runner, scorer, analyzer and
+63 tests).
 Solver runner: TheConsumer `harness/run_agent.py` on branch `claude/harness-sed-script-paths` at
 `386406d`, sha256 `29ef985575336137f65be42189863291fb95577eef8b6c9a27d0975551120a90`.
 
