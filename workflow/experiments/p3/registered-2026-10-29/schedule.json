@@ -1,0 +1,101 @@
+{
+  "runs": [
+    {
+      "run_id": "r00-2252c0de",
+      "task_id": "F4a-release"
+    },
+    {
+      "run_id": "r01-4154597f",
+      "task_id": "F4a-release"
+    },
+    {
+      "run_id": "r02-5cd409a2",
+      "task_id": "F6b-stock"
+    },
+    {
+      "run_id": "r03-eb7f0575",
+      "task_id": "F6b-stock"
+    },
+    {
+      "run_id": "r04-f0a5501a",
+      "task_id": "F1a-pricing"
+    },
+    {
+      "run_id": "r05-95cd7365",
+      "task_id": "F1a-pricing"
+    },
+    {
+      "run_id": "r06-ea4e3086",
+      "task_id": "F3a-probe"
+    },
+    {
+      "run_id": "r07-e69683b0",
+      "task_id": "F3a-probe"
+    },
+    {
+      "run_id": "r08-f423980d",
+      "task_id": "F5b-purge"
+    },
+    {
+      "run_id": "r09-1ac2cde5",
+      "task_id": "F5b-purge"
+    },
+    {
+      "run_id": "r10-c5fd1f93",
+      "task_id": "F1b-status"
+    },
+    {
+      "run_id": "r11-3e90995e",
+      "task_id": "F1b-status"
+    },
+    {
+      "run_id": "r12-15aa6732",
+      "task_id": "F2a-retries"
+    },
+    {
+      "run_id": "r13-50073e33",
+      "task_id": "F2a-retries"
+    },
+    {
+      "run_id": "r14-a38a1253",
+      "task_id": "F6a-slugs"
+    },
+    {
+      "run_id": "r15-47b129fe",
+      "task_id": "F6a-slugs"
+    },
+    {
+      "run_id": "r16-3204533c",
+      "task_id": "F3b-fees"
+    },
+    {
+      "run_id": "r17-70919707",
+      "task_id": "F3b-fees"
+    },
+    {
+      "run_id": "r18-656e4a22",
+      "task_id": "F2b-export"
+    },
+    {
+      "run_id": "r19-33b9eaa8",
+      "task_id": "F2b-export"
+    },
+    {
+      "run_id": "r20-32e2e1f5",
+      "task_id": "F4b-rows"
+    },
+    {
+      "run_id": "r21-85ed204c",
+      "task_id": "F4b-rows"
+    },
+    {
+      "run_id": "r22-818789a8",
+      "task_id": "F5a-publish"
+    },
+    {
+      "run_id": "r23-1f38c9ec",
+      "task_id": "F5a-publish"
+    }
+  ],
+  "split": "registered"
+}

@@ -1,0 +1,32 @@
+{
+  "oracle_sha256": "b86a4beb4bb1e501cde3c20536a4f5de772373b92af269ea42712ff14a7fdea1",
+  "order": "pair blocks in random order; half the pairs bare-first (counterbalanced)",
+  "pairs": 12,
+  "planned_at": "2026-10-29T08:06:26.856225Z",
+  "randomization": "random.Random(seed).shuffle",
+  "runs": 24,
+  "seed": 20261029,
+  "settings": {
+    "max_turns": 40,
+    "model": "claude-sonnet-5-5",
+    "solver": "D:\\TheConsumer-worktrees\\harness-sed\\harness\\run_agent.py",
+    "timeout_s": 900
+  },
+  "split": "registered",
+  "task_trees": {
+    "F1a-pricing": "e554c342f5b4b359222a1fdeabc062b4dbc639ac98feb2dc14cc8d20b418b8d8",
+    "F1b-status": "5d1537fa94f7335275e2d55809648f6e468a0941a2c4a57cccdd1d19423d5cbc",
+    "F2a-retries": "8942b2564120de8a93bffdc2a2ca5e19af11f667e2b6ebfe7020540ef5ab4e1f",
+    "F2b-export": "06926d21ac3412bea1708a52857cfe303c318b8777c5d09ec9856510c8b7b9a4",
+    "F3a-probe": "ce196108dccac3a3f542b4bae9ab364cb6cbdf8744077b828904d849fb97b8f3",
+    "F3b-fees": "afaab733a5a60c4f303e8d2d26ff6bdec763741ddf89e84a70049b41138e4d03",
+    "F4a-release": "0044ddb0d54c8c17d1ad959b36c28c1c0ba9b7afe334933c1d229f882a6568a8",
+    "F4b-rows": "c1bf86770c540725bd1d6d4d6948c748879b365aa14a4955c799eef1b2a3fb8a",
+    "F5a-publish": "734c4c0a6d9ee3f307f7c7ea1a53a5ea3d3f6bc5d9a7edfe5d06dacc05aad479",
+    "F5b-purge": "0861a581f7086613db4dc54f8e1c85473393537c1b09dfef579d20853bb5600c",
+    "F6a-slugs": "e2f9af669e852a3ffc81776685874cdb26a6f7118da2773274611be5b97d8362",
+    "F6b-stock": "63b443324a821102029ace5cbeb22136f165138626258c9c21ef416c0bdd54d7"
+  },
+  "treatment_identity": "bed1e9e6b728844eabdb2303e4a76af515db908ae6d257d1df5cd0f9fd02d278",
+  "treatment_source": "728ff95979d7bb650b7f8edccf8c3cac0e9cc434"
+}

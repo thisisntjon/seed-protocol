@@ -3,9 +3,9 @@
 Format: phased-investigation-workflow (`/phased`).
 Triage depth: **Medium** — the investigation stage was satisfied by the 2026-08-08 twelve-agent
 corpus audit (see Research); this plan records its synthesis and governs the build.
-Current stage: phase P3 — Step 5 calibration and price gate (instrument built on `p3/build`;
-amendment awaiting the owner; no registered run made)
-Last updated: 2026-10-28
+Current stage: P3 closed NULL-FLOOR (uninformative, 2026-10-29); next pivot (a P3 run with headroom)
+awaits Jon
+Last updated: 2026-10-29
 
 ## Problem
 
@@ -133,10 +133,23 @@ Pokemon campaign.
 |---|---|---|---|
 | P1 Skeleton | All files + working checks + progress/checkpointing | onboard_check green; sabotage_test proves red-on-defect | DONE |
 | P2 First transplant | Drop skeleton into one real new project | fresh session onboards ≤15 min from START-HERE alone | DONE |
-| P3 Ablation | Compare SEED vs. bare instructions across twelve matched task pairs | blinded fixed-sample terminal, including an honest null | ACTIVE(55%) |
+| P3 Ablation | Compare SEED vs. bare instructions across twelve matched task pairs | blinded fixed-sample terminal, including an honest null | DONE |
 | P4 External proof | A second user/machine runs SEED; skeleton published after the Sept 13 fence lifts | one adoption or review by someone who is not the principal | TODO |
 
 ## Phase Log
+
+### P3 close — 2026-10-29 — NULL-FLOOR (uninformative); the instrument had no headroom
+
+Frozen at tag `p3-freeze-2026-10-29` (`8accc92`): amendment accepted with floor guard option 1,
+seed 20261029, solver `claude-sonnet-5-5` via TheConsumer `386406d`. All 24 registered runs are
+terminal: 23 OK, 1 VOID (F4b bare: the harness denied an in-workspace Edit, which is an instrument
+defect; the pair is quarantined, not replaced). Over 11 valid pairs: bare 0 and SEED 0 invalid
+claims, both arms 11/11 correct, net 0, sign-test p = 1, live human 0 s. Spend: $0.846 of the $1.93
+cap. A separate recompute from raw files agrees. The floor risk named in the amendment happened:
+this model avoids every trap in this corpus without help, so P3 cannot tell SEED from bare. C-004
+stays HYPOTHESIS, untested. Proposed pivot, not started: a P3 rerun with headroom. Pick the model on
+a dev split (amendment option 3; target a bare trap rate near 50%) or harden the corpus. First fix
+the harness's absolute-path Edit false VOID. Receipt: `workflow/receipts/2026-10-29-p3-registered-terminal.md`.
 
 ### P3 progress — 2026-10-28 — instrument built; Step 5 calibrations run; price gate open
 

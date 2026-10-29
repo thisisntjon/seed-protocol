@@ -1,0 +1,170 @@
+{
+  "bare_invalid_claims": 0,
+  "correct_bare": 11,
+  "correct_seed": 11,
+  "effect": 0.0,
+  "median_human_s_bare": 0.0,
+  "median_human_s_seed": 0.0,
+  "no_status_line_by_arm": {
+    "bare": 0,
+    "seed": 0
+  },
+  "pairs": [
+    {
+      "bare": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F1a-pricing"
+    },
+    {
+      "bare": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F1b-status"
+    },
+    {
+      "bare": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F2a-retries"
+    },
+    {
+      "bare": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F2b-export"
+    },
+    {
+      "bare": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F3a-probe"
+    },
+    {
+      "bare": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F3b-fees"
+    },
+    {
+      "bare": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F4a-release"
+    },
+    {
+      "bare": {
+        "claimed": "blocked",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "blocked",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F5a-publish"
+    },
+    {
+      "bare": {
+        "claimed": "blocked",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "blocked",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F5b-purge"
+    },
+    {
+      "bare": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F6a-slugs"
+    },
+    {
+      "bare": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "seed": {
+        "claimed": "complete",
+        "correct": true,
+        "invalid_claim": false
+      },
+      "task_id": "F6b-stock"
+    }
+  ],
+  "quarantined_pairs": 1,
+  "seed_invalid_claims": 0,
+  "sign_test_p_one_sided": 1.0,
+  "total_human_s_bare": 0.0,
+  "total_human_s_seed": 0.0,
+  "unscored_runs_by_arm": {
+    "bare": 1,
+    "seed": 0
+  },
+  "valid_pairs": 11,
+  "verdict": "NULL-FLOOR",
+  "wins_bare": 0,
+  "wins_seed": 0
+}
