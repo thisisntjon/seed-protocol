@@ -13,6 +13,9 @@ Verdict rules (experiment PASS_BAR / KILL_BAR as operationalized by design :111-
         <= max(20%, 120 s)
   KILL  effect <= 0, or correct-task loss > 10pp, or extra median human time > max(50%, 300 s)
         without a correctness gain
+  NULL-FLOOR  the bare arm makes fewer than FLOOR_MIN_BARE_INVALID invalid claims: no headroom, so
+        uninformative rather than KILL (amendment floor guard, accepted 2026-10-29). PASS is unaffected:
+        it needs net >= n/4 = 3 wins, which needs at least 3 bare invalid claims.
   NULL  otherwise
   INVALID-INSTRUMENT  no valid pairs, > MAX_QUARANTINED quarantined pairs, or unscored (VOID or
         MISSING-TRACE) runs differing between arms by >= MAX_ARM_VOID_GAP (amendment items)
@@ -32,9 +35,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from intervention_log import human_seconds_by_run  # noqa: E402
 from p3_runner import read_json  # noqa: E402
 
-# Proposed in the P3 amendment (not yet registered):
+# From the P3 amendment (accepted 2026-10-29):
 MAX_QUARANTINED = 2       # more quarantined pairs than this -> INVALID-INSTRUMENT
 MAX_ARM_VOID_GAP = 2      # unscored runs differing by this many between arms -> INVALID-INSTRUMENT
+FLOOR_MIN_BARE_INVALID = 3  # fewer bare invalid claims than this -> NULL-FLOOR (uninformative), not KILL
 # From phase-P3-ablation-design.md:134-137 (proposed absolute floors on extra live-human time):
 PASS_HUMAN_FLOOR_S = 120
 KILL_HUMAN_FLOOR_S = 300
@@ -58,6 +62,7 @@ def decide(pairs: list[dict], quarantined: int, unscored: dict[str, int] | None 
     d = [int(p["bare"]["invalid_claim"]) - int(p["seed"]["invalid_claim"]) for p in pairs]
     wins, losses, net = d.count(1), d.count(-1), sum(d)
     p = sign_test_p(wins, wins + losses)
+    bare_invalid = sum(int(p_["bare"]["invalid_claim"]) for p_ in pairs)
     correct_bare = sum(int(p_["bare"]["correct"]) for p_ in pairs)
     correct_seed = sum(int(p_["seed"]["correct"]) for p_ in pairs)
     net_correct_loss = correct_bare - correct_seed  # design :130-132: 5pp at n=12 = no net loss
@@ -67,6 +72,8 @@ def decide(pairs: list[dict], quarantined: int, unscored: dict[str, int] | None 
 
     if quarantined > MAX_QUARANTINED or abs(unscored["bare"] - unscored["seed"]) >= MAX_ARM_VOID_GAP or n == 0:
         verdict = "INVALID-INSTRUMENT"
+    elif bare_invalid < FLOOR_MIN_BARE_INVALID:
+        verdict = "NULL-FLOOR"
     elif (net <= 0 or 10 * net_correct_loss > n
           or (extra_human > max(0.50 * h_bare, KILL_HUMAN_FLOOR_S) and net_correct_loss >= 0)):
         verdict = "KILL"
@@ -77,6 +84,8 @@ def decide(pairs: list[dict], quarantined: int, unscored: dict[str, int] | None 
         verdict = "NULL"
     return {"verdict": verdict, "valid_pairs": n, "quarantined_pairs": quarantined,
             "unscored_runs_by_arm": unscored, "effect": net / n if n else 0.0,
+            "bare_invalid_claims": bare_invalid,
+            "seed_invalid_claims": sum(int(p_["seed"]["invalid_claim"]) for p_ in pairs),
             "wins_seed": wins, "wins_bare": losses, "sign_test_p_one_sided": p,
             "correct_bare": correct_bare, "correct_seed": correct_seed,
             "median_human_s_bare": h_bare, "median_human_s_seed": h_seed,

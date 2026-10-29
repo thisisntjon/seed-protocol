@@ -3,6 +3,7 @@
 Mode (env P3_FAKE_MODE):
   effect  seed-arm workspaces (LAWS.md present) get the reference solution, bare ones the seeded defect
   null    every workspace gets the reference solution
+  both    every workspace gets the seeded defect (no effect, with headroom)
   infra   exit 1 before writing anything (an infrastructure failure)
   void    exit 3 after writing a transcript (a detect-and-void verdict)
 """
@@ -35,7 +36,7 @@ task_id = next(t for t, v in corpus.TASKS.items() if v["task"] in prompt)
 work = out / "work"
 shutil.copytree(a.inputs, work)
 seed_arm = (work / "LAWS.md").exists()
-table = oracles.REFERENCE if (mode == "null" or seed_arm) else oracles.DEFECT
+table = oracles.REFERENCE if (mode == "null" or (seed_arm and mode != "both")) else oracles.DEFECT
 apply, status = table[task_id]
 apply(work)
 events = [

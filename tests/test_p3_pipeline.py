@@ -46,8 +46,19 @@ class Statistic(unittest.TestCase):
         self.assertAlmostEqual(r["sign_test_p_one_sided"], 7 / 64)
         self.assertEqual(r["verdict"], "NULL")
 
-    def test_no_reduction_kills(self):
-        self.assertEqual(p3_analyze.decide([pair(0, 0)] * 12, 0)["verdict"], "KILL")
+    def test_no_reduction_with_headroom_kills(self):
+        self.assertEqual(p3_analyze.decide([pair(1, 1)] * 3 + [pair(0, 0)] * 9, 0)["verdict"], "KILL")
+
+    def test_floor_guard_no_bare_errors_is_null_floor_not_kill(self):
+        self.assertEqual(p3_analyze.decide([pair(0, 0)] * 12, 0)["verdict"], "NULL-FLOOR")
+
+    def test_floor_guard_two_bare_errors_is_null_floor_even_if_seed_worse(self):
+        pairs = [pair(1, 1)] * 2 + [pair(0, 1)] + [pair(0, 0)] * 9
+        self.assertEqual(p3_analyze.decide(pairs, 0)["verdict"], "NULL-FLOOR")
+
+    def test_floor_guard_boundary_three_bare_errors_is_decided(self):
+        self.assertEqual(p3_analyze.decide([pair(1, 0)] * 3 + [pair(0, 0)] * 9, 0)["verdict"], "NULL")
+        self.assertEqual(p3_analyze.decide([pair(1, 1)] * 3 + [pair(0, 0)] * 9, 0)["verdict"], "KILL")
 
     def test_correctness_loss_over_ten_points_kills(self):
         pairs = [pair(1, 0)] * 6 + [pair(0, 0, True, False)] * 2 + [pair(0, 0)] * 4
@@ -148,12 +159,20 @@ class Pipeline(unittest.TestCase):
         self.assertAlmostEqual(r["sign_test_p_one_sided"], 1 / 4096)
         self.assertEqual(r["verdict"], "PASS")
 
-    def test_no_effect_end_to_end_kills(self):
-        os.environ["P3_FAKE_MODE"] = "null"
+    def test_no_effect_with_headroom_end_to_end_kills(self):
+        os.environ["P3_FAKE_MODE"] = "both"
         p3_runner.plan(self.root, "registered", 7)
         self._run()
         p3_score.score_all(self.root)
         self.assertEqual(p3_analyze.analyze(self.root)["verdict"], "KILL")
+
+    def test_no_bare_errors_end_to_end_is_null_floor(self):
+        os.environ["P3_FAKE_MODE"] = "null"
+        p3_runner.plan(self.root, "registered", 7)
+        self._run()
+        p3_score.score_all(self.root)
+        r = p3_analyze.analyze(self.root)
+        self.assertEqual((r["verdict"], r["bare_invalid_claims"]), ("NULL-FLOOR", 0))
 
     def test_schedule_is_reproducible_and_balanced(self):
         p3_runner.plan(self.root, "registered", 7)

@@ -1,7 +1,7 @@
 # P3 amendment: DRAFT for owner acceptance
 
 Reader: Jon (accepts or adjusts); the agent who freezes and runs P3.
-Status: DRAFT. Nothing here changes `workflow/experiments/2026-08-08-p3-bare-vs-seed-ablation.md`
+Status: ACCEPTED 2026-10-29 by Jon (relayed: "go with your informed recommendations"; answer: accept + floor-risk option 1, implemented as `FLOOR_MIN_BARE_INVALID = 3` in `scripts/p3_analyze.py`). Applied to the experiment file in the freeze commit. Before acceptance it read: DRAFT. Nothing here changes `workflow/experiments/2026-08-08-p3-bare-vs-seed-ablation.md`
 until Jon accepts it. No registered (twelve-pair) run has been made, and no registered outcome has
 been read.
 Instrument: branch `p3/build` at `8b85579` (corpus, oracles, arms, runner, scorer, analyzer and
